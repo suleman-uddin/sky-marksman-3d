@@ -1,1 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AK-47 Sky Marksman 3D | Suleman Uddin Rayhan</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body,html{width:100%;height:100%;overflow:hidden;background:#0f172a;font-family:sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none}
+.top{display:flex;justify-content:space-between;padding:14px 16px}
+.box{background:rgba(15,23,42,.78);border:1px solid rgba(255,255,255,.22);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700}
+.tag{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;padding:4px 14px;border-radius:20px;font-size:11px;white-space:nowrap}
+.cr{position:absolute;right:16px;bottom:44px;display:flex;flex-direction:column;gap:10px;pointer-events:auto;align-items:flex-end}
+.cl{position:absolute;left:16px;bottom:44px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+.btn{background:rgba(15,23,42,.88);color:#fff;border:1.5px solid rgba(255,255,255,.32);padding:11px 14px;border-radius:10px;font-weight:700;font-size:12px}
+.fire{width:74px;height:74px;border-radius:50%;background:#dc2626;border:3px solid #fca5a5;font-size:14px}
+.on{background:#0284c7;border-color:#7dd3fc}
+#st{position:absolute;inset:0;background:rgba(15,23,42,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;z-index:10}
+#play{background:#2563eb;color:#fff;border:none;padding:14px 34px;font-size:16px;font-weight:800;border-radius:25px;margin-top:18px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="top"><div class="box">SCORE: <span id="s" style="color:#38bdf8">0</span> <span id="cb" style="color:#fbbf24"></span></div><div class="box">AMMO: <span id="a" style="color:#38bdf8">30</span>/30</div></div>
+  <div class="cl"><button class="btn" id="wb">SKY: DAY</button><button class="btn" id="rb">RELOAD</button></div>
+  <div class="cr"><button class="btn" id="fb">SLOW-MO</button><button class="btn" id="sb">SCOPE</button><button class="btn fire" id="fire">FIRE</button></div>
+  <div class="tag">Created by Suleman Uddin Rayhan</div>
+</div>
+<div id="st"><h2 style="color:#38bdf8">AK-47 Sky Marksman 3D</h2><p style="margin-top:8px;color:#cbd5e1">Drag screen to aim. Created by <b>Suleman Uddin Rayhan</b></p><button id="play">START MISSION</button></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H;function rsz(){W=cv.width=innerWidth;H=cv.height=innerHeight;}rsz();onresize=rsz;
+let ax;function snd(f1,f2,t,d,v){try{if(!ax)ax=new(window.AudioContext||window.webkitAudioContext)();const n=ax.currentTime,o=ax.createOscillator(),g=ax.createGain();o.type=t;o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.01,n+d);o.connect(g);g.connect(ax.destination);o.start(n);o.stop(n+d);}catch(e){}}
+let score=0,combo=0,ammo=30,rel=false,scp=false,slw=false,wi=0,yaw=0,pit=0,rec=0,flash=0;
+const skies=[['#0284c7','#7dd3fc','#bae6fd','SKY: DAY'],['#c2410c','#fb923c','#fde047','SKY: SUNSET'],['#020617','#064e3b','#10b981','SKY: NIGHT']];
+const clouds=Array.from({length:14},()=>({x:(Math.random()-.5)*1600,y:-80-Math.random()*220,z:250+Math.random()*600,s:70+Math.random()*60}));
+const birds=[];function spawn(){const d=Math.random()>.5?1:-1;birds.push({x:-d*750,y:-40-Math.random()*220,z:180+Math.random()*420,vx:d*(140+Math.random()*110),ph:Math.random()*6,ok:true,vy:0});}
+for(let i=0;i<8;i++)spawn();
+let dr=false,lx=0,ly=0;cv.onpointerdown=e=>{dr=true;lx=e.clientX;ly=e.clientY;};onpointerup=()=>dr=false;
+onpointermove=e=>{if(!dr)return;const s=scp?.45:1;yaw=Math.max(-550,Math.min(550,yaw+(e.clientX-lx)*s));pit=Math.max(-220,Math.min(280,pit+(e.clientY-ly)*s));lx=e.clientX;ly=e.clientY;};
+function shoot(){if(rel)return;if(ammo<=0){reload();return;}snd(200,40,'sawtooth',.16,.5);ammo--;document.getElementById('a').textContent=ammo;rec=18;flash=3;
+const zm=scp?2.1:1;let hit=false;
+for(let b of birds){if(!b.ok)continue;const sc=(420/(420+b.z))*zm,sx=W/2+(b.x+yaw)*sc,sy=H/2+(b.y+pit)*sc,rad=34*sc;
+if(Math.hypot(sx-W/2,sy-H/2)<rad){b.ok=false;hit=true;snd(880,280,'triangle',.18,.4);combo++;score+=10*Math.min(combo,5);document.getElementById('s').textContent=score;document.getElementById('cb').textContent=combo>1?combo+'x':'';break;}}
+if(!hit){combo=0;document.getElementById('cb').textContent='';}if(ammo===0)reload();}
+function reload(){if(rel||ammo===30)return;rel=true;snd(340,520,'square',.22,.2);setTimeout(()=>{ammo=30;rel=false;document.getElementById('a').textContent=ammo;},900);}
+document.getElementById('play').onclick=()=>{snd(440,660,'sine',.1,.1);document.getElementById('st').style.display='none';};
+document.getElementById('fire').onpointerdown=e=>{e.stopPropagation();shoot();};document.getElementById('rb').onclick=reload;
+document.getElementById('wb').onclick=function(){wi=(wi+1)%3;this.textContent=skies[wi][3];};
+document.getElementById('sb').onclick=function(){scp=!scp;this.classList.toggle('on',scp);};
+document.getElementById('fb').onclick=function(){slw=!slw;this.classList.toggle('on',slw);};
+let lt=performance.now();
+function loop(now){requestAnimationFrame(loop);const rd=Math.min((now-lt)/1000,.05);lt=now;const dt=slw?rd*.35:rd,zm=scp?2.1:1,sk=skies[wi];
+const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,sk[0]);g.addColorStop(.72,sk[1]);g.addColorStop(1,sk[2]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+const hor=H*.75+pit*zm*.6;ctx.fillStyle=wi===2?'#022c22':'#14532d';ctx.fillRect(0,hor,W,H-hor);
+ctx.fillStyle=wi===2?'rgba(16,185,129,.18)':'rgba(255,255,255,.72)';
+for(let c of clouds){c.x+=18*dt;if(c.x>900)c.x=-900;const sc=(420/(420+c.z))*zm,sx=W/2+(c.x+yaw)*sc,sy=H/2+(c.y+pit)*sc;ctx.beginPath();ctx.ellipse(sx,sy,c.s*sc,c.s*.38*sc,0,0,7);ctx.fill();}
+birds.sort((a,b)=>b.z-a.z);
+for(let i=birds.length-1;i>=0;i--){const b=birds[i];if(b.ok){b.x+=b.vx*dt;b.ph+=11*dt;if(Math.abs(b.x)>850){birds.splice(i,1);spawn();continue;}}else{b.vy+=420*rd;b.y+=b.vy*rd;if(b.y>350){birds.splice(i,1);spawn();continue;}}
+const sc=(420/(420+b.z))*zm,sx=W/2+(b.x+yaw)*sc,sy=H/2+(b.y+pit)*sc,w=26*sc,fl=Math.sin(b.ph)*14*sc;
+ctx.strokeStyle=wi===2?'#34d399':'#1e293b';ctx.lineWidth=Math.max(2,4*sc);ctx.beginPath();ctx.moveTo(sx-w,sy-fl);ctx.quadraticCurveTo(sx-w*.4,sy-8*sc,sx,sy);ctx.quadraticCurveTo(sx+w*.4,sy-8*sc,sx+w,sy-fl);ctx.stroke();}
+rec*=.82;if(scp){ctx.fillStyle=wi===2?'rgba(0,25,10,.92)':'rgba(0,0,0,.92)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(W/2,H/2,Math.min(W,H)*.34,0,7,true);ctx.fill();ctx.strokeStyle=wi===2?'#34d399':'#ef4444';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();}
+else{ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(W/2,H/2,16,0,7);ctx.moveTo(W/2-24,H/2);ctx.lineTo(W/2+24,H/2);ctx.moveTo(W/2,H/2-24);ctx.lineTo(W/2,H/2+24);ctx.stroke();
+const gx=W*.66,gy=H*.86+rec;ctx.fillStyle='#78350f';ctx.fillRect(gx+25,gy+20,90,26);ctx.fillStyle='#1e293b';ctx.fillRect(gx-60,gy-6,110,24);ctx.fillRect(gx-130,gy,75,10);ctx.fillRect(gx-10,gy+18,22,45);
+if(flash>0){flash--;ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(gx-138,gy+5,22,0,7);ctx.fill();}}
+}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
 
